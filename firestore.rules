@@ -1,0 +1,78 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─── PUBLIC COLLECTIONS ───────────────────────────────────────────────
+    // Contact messages: visitors can create, only owner can read/update/delete
+    match /messages/{msgId} {
+      allow create: if true;
+      allow read:   if request.auth != null && request.auth.uid == resource.data.userId;
+      allow update: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+
+    // Activity logs: any page can write a log, only owner reads/deletes
+    match /activity_logs/{logId} {
+      allow create: if true;
+      allow read:   if request.auth != null && request.auth.uid == resource.data.userId;
+      allow update: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+
+    // ─── USERS COLLECTION ─────────────────────────────────────────────────
+    match /users/{userId} {
+      allow read:   if true;                                          // public slug lookup
+      allow create: if request.auth != null;                          // registration
+      allow update: if request.auth != null && request.auth.uid == userId;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // ─── PROFILE COLLECTION ───────────────────────────────────────────────
+    match /profile/{userId} {
+      allow read:   if true;                                          // public portfolio view
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && request.auth.uid == userId;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // ─── SKILLS COLLECTION ────────────────────────────────────────────────
+    match /skills/{docId} {
+      allow read:   if true;
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+      allow update: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+
+    // ─── EXPERIENCE COLLECTION ────────────────────────────────────────────
+    match /experience/{docId} {
+      allow read:   if true;
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+      allow update: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+
+    // ─── PROJECTS COLLECTION ──────────────────────────────────────────────
+    match /projects/{docId} {
+      allow read:   if true;
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+      allow update: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+
+    // ─── GALLERY COLLECTION ───────────────────────────────────────────────
+    match /gallery/{docId} {
+      allow read:   if true;
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+      allow update: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+
+    // ─── DOCUMENTS COLLECTION ─────────────────────────────────────────────
+    match /documents/{docId} {
+      allow read:   if true;
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+      allow update: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+  }
+}

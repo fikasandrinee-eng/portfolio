@@ -1,0 +1,22 @@
+# Portfolio Project Documentation
+
+Welcome to the Personal Portfolio project documentation!
+This document explains the architecture and structure of this modern web application.
+
+## Technologies Used:
+1. React.js (Frontend library)
+2. React Router DOM (Routing)
+3. Tailwind CSS (Styling)
+4. Framer Motion (Page Transitions & Scroll Reveals)
+5. React Three Fiber (Interactive 3D Elements)
+6. Firebase Authentication & Firestore (Backend & Database)
+7. Custom Vite dev-server API (Local file uploads and deletes)
+
+## Key Features:
+- Glowing Glassmorphic Dark UI
+- Live Clock in Navigation Bar (HH:MM:SS)
+- Auto-updating Copyright Year in Footer
+- Secure Dashboard for complete CRUD of portfolio details
+- In-page Document Viewer Modal for PDFs, Text, and other formats
+
+Designed by Antigravity.
