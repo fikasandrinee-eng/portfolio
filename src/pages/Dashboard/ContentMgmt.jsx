@@ -15,6 +15,8 @@ import {
   FiCode, FiCoffee, FiCpu, FiTrendingUp, FiFileText
 } from 'react-icons/fi';
 
+import { uploadFileWithFallback, deleteFileWithFallback } from '../../utils/uploader';
+
 export default function ContentMgmt() {
   const { currentUser, userData, loading: authLoading } = useAuth();
   const role = userData?.role; // Do not default here to avoid mixing during load
@@ -107,34 +109,9 @@ export default function ContentMgmt() {
     loadAllData();
   }, [careerMode, currentUser, role, userData]);
 
-  // Helper file upload pointing to local Vite API uploader
+  // Resilient File Upload helper (Local API + Production Base64 Fallback)
   const handleFileUpload = async (file, folder = 'projects') => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = async () => {
-        try {
-          const response = await fetch('/api/upload', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              filename: file.name,
-              category: folder,
-              base64Data: reader.result
-            })
-          });
-          const data = await response.json();
-          if (data.success) {
-            resolve(data.fileURL);
-          } else {
-            reject(new Error(data.error || 'Upload failed'));
-          }
-        } catch (e) {
-          reject(e);
-        }
-      };
-      reader.onerror = (error) => reject(error);
-    });
+    return await uploadFileWithFallback(file, folder);
   };
 
   // ==========================================
@@ -335,15 +312,7 @@ export default function ContentMgmt() {
       if (projectFile) {
         // If editing and replacing the image, delete the old physical file first
         if (editProjId && projForm.photoURL && projForm.photoURL.startsWith('/media/')) {
-          try {
-            await fetch('/api/delete', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ fileURL: projForm.photoURL })
-            });
-          } catch (delErr) {
-            console.error('Failed to delete old project image:', delErr);
-          }
+          await deleteFileWithFallback(projForm.photoURL);
         }
         finalPhotoURL = await handleFileUpload(projectFile, role === 'software_engineering' ? 'projects' : 'gallery');
       }
@@ -385,15 +354,7 @@ export default function ContentMgmt() {
       // Find project's photo URL from local state before deleting from Firestore
       const target = projects.find(p => p.id === id);
       if (target?.photoURL && target.photoURL.startsWith('/media/')) {
-        try {
-          await fetch('/api/delete', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fileURL: target.photoURL })
-          });
-        } catch (delErr) {
-          console.error('Failed to delete project physical image:', delErr);
-        }
+        await deleteFileWithFallback(target.photoURL);
       }
       await deleteProject(id);
       await logActivity(`Deleted project: ${name}`, currentUser.uid);

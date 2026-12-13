@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { auth } from '../../firebase/config';
 import { updateUserDoc, logActivity, updateProfile as updateProfileDoc } from '../../firebase/db';
 import { updateProfile as firebaseUpdateProfile } from 'firebase/auth';
 import { FiUser, FiMail, FiLock, FiCamera, FiCheckCircle, FiAlertCircle } from 'react-icons/fi';
+
+import { uploadFileWithFallback, deleteFileWithFallback } from '../../utils/uploader';
 
 export default function ProfileMgmt() {
   const { currentUser, userData, changePassword, changeEmail, refreshUserData } = useAuth();
@@ -12,48 +15,21 @@ export default function ProfileMgmt() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [avatarFile, setAvatarFile] = useState(null);
-  const [avatarPreview, setAvatarPreview] = useState(currentUser?.photoURL || '/media/profile/profile.png');
+  const [avatarPreview, setAvatarPreview] = useState(userData?.photoURL || currentUser?.photoURL || '/media/profile/profile.png');
 
-  // Keep avatarPreview in sync when currentUser photo changes (e.g. after save + refresh)
+  // Keep avatarPreview in sync when user data photo changes (e.g. after save + refresh)
   useEffect(() => {
     if (!avatarFile) {
-      setAvatarPreview(currentUser?.photoURL || '/media/profile/profile.png');
+      setAvatarPreview(userData?.photoURL || currentUser?.photoURL || '/media/profile/profile.png');
     }
-  }, [currentUser?.photoURL]);
+  }, [userData?.photoURL, currentUser?.photoURL, avatarFile]);
   
   const [submitting, setSubmitting] = useState(false);
   const [notification, setNotification] = useState({ show: false, message: '', type: 'success' });
 
-  // Custom Local File Upload API helper
+  // Resilient File Upload helper (Local API + Production Base64 Fallback)
   const handleUpload = async (file) => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = async () => {
-        try {
-          const fileExt = file.name.split('.').pop() || 'png';
-          const filename = `${currentUser.uid}_profile_${Date.now()}.${fileExt}`;
-          const response = await fetch('/api/upload', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              filename: filename,
-              category: 'profile',
-              base64Data: reader.result
-            })
-          });
-          const data = await response.json();
-          if (data.success) {
-            resolve(data.fileURL);
-          } else {
-            reject(new Error(data.error || 'Upload failed'));
-          }
-        } catch (e) {
-          reject(e);
-        }
-      };
-      reader.onerror = (error) => reject(error);
-    });
+    return await uploadFileWithFallback(file, 'profile');
   };
 
   const handleAvatarChange = (e) => {
@@ -77,23 +53,33 @@ export default function ProfileMgmt() {
         const oldPhotoURL = userData?.photoURL || currentUser?.photoURL;
         finalPhotoURL = await handleUpload(avatarFile);
         if (oldPhotoURL && oldPhotoURL.startsWith('/media/profile/') && !oldPhotoURL.endsWith('/profile.png')) {
-          try {
-            await fetch('/api/delete', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ fileURL: oldPhotoURL })
-            });
-          } catch (delErr) {
-            console.error("Failed to delete old avatar file:", delErr);
-          }
+          await deleteFileWithFallback(oldPhotoURL);
         }
       }
 
-      // 2. Update Firebase Authentication Profile
-      await firebaseUpdateProfile(currentUser, {
-        displayName: displayName,
-        photoURL: finalPhotoURL
-      });
+      // 2. Update Firebase Authentication Profile (only pass photoURL if under Firebase Auth's 2048-char limit)
+      const targetUser = auth.currentUser || currentUser;
+      if (targetUser && typeof targetUser.getIdToken === 'function') {
+        try {
+          if (finalPhotoURL && finalPhotoURL.length < 2000) {
+            await firebaseUpdateProfile(targetUser, {
+              displayName: displayName,
+              photoURL: finalPhotoURL
+            });
+          } else {
+            await firebaseUpdateProfile(targetUser, {
+              displayName: displayName
+            });
+          }
+        } catch (authErr) {
+          console.warn("Skipping Firebase Auth photoURL update due to length limit:", authErr);
+          try {
+            await firebaseUpdateProfile(targetUser, {
+              displayName: displayName
+            });
+          } catch (_) {}
+        }
+      }
 
       // 3. Update User Document in Firestore (/users/{uid})
       await updateUserDoc(currentUser.uid, {
@@ -123,11 +109,11 @@ export default function ProfileMgmt() {
       }
 
       await logActivity('Updated profile settings and avatars.', currentUser.uid);
-      await refreshUserData();
+      await refreshUserData({ fullName: displayName, photoURL: finalPhotoURL });
 
       // Sync local UI state — clear the file input and update avatar preview
       setAvatarFile(null);
-      if (avatarFile) setAvatarPreview(finalPhotoURL);
+      setAvatarPreview(finalPhotoURL);
 
       setNotification({
         show: true,

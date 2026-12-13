@@ -12,6 +12,8 @@ import {
   FiFileText, FiPlus, FiTrash2, FiEdit2, FiCheck, FiX, FiUpload, FiDownload, FiFile 
 } from 'react-icons/fi';
 
+import { uploadFileWithFallback, deleteFileWithFallback } from '../../utils/uploader';
+
 export default function DocumentMgmt() {
   const { currentUser } = useAuth();
   const { careerMode } = useTheme();
@@ -49,53 +51,15 @@ export default function DocumentMgmt() {
     setTimeout(() => setToast(prev => ({ ...prev, show: false })), 4000);
   };
 
-  // Helper file upload pointing to local Vite API uploader
+  // Resilient File Upload helper (Local API + Production Base64 Fallback)
   const handleFileUpload = async (file, category) => {
-    // Determine folder path based on category selection
     const folder = category === 'Certificates' ? 'certificates' : 'documents';
-    
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = async () => {
-        try {
-          const response = await fetch('/api/upload', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              filename: file.name,
-              category: folder,
-              base64Data: reader.result
-            })
-          });
-          const data = await response.json();
-          if (data.success) {
-            resolve(data.fileURL);
-          } else {
-            reject(new Error(data.error || 'Upload failed'));
-          }
-        } catch (e) {
-          reject(e);
-        }
-      };
-      reader.onerror = (error) => reject(error);
-    });
+    return await uploadFileWithFallback(file, folder);
   };
 
-  // Helper delete file pointing to local Vite API deleter
+  // Resilient File Delete helper (Local API + Production Fallback)
   const handleFileDelete = async (fileURL) => {
-    try {
-      const response = await fetch('/api/delete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileURL })
-      });
-      const data = await response.json();
-      return data.success;
-    } catch (e) {
-      console.error("Local file delete error: ", e);
-      return false;
-    }
+    return await deleteFileWithFallback(fileURL);
   };
 
   const handleFileChange = (e) => {

@@ -148,7 +148,7 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
             className="flex items-center gap-3 border-b border-zinc-850 dark:border-zinc-850 light:border-zinc-200 pb-6 cursor-pointer group"
           >
             <div className="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-700/50 flex items-center justify-center p-1.5 glow-green-sm group-hover:border-emerald-500/50 transition-all">
-              <img src="/media/logo/logo.png" alt="Sylivie Logo" className="w-full h-full object-contain" />
+              <img src="/media/logo/logo.png" alt="Portfolio Logo" className="w-full h-full object-contain" />
             </div>
             <div>
               <h2 className="font-extrabold text-sm text-zinc-100 light:text-zinc-900 tracking-wider uppercase group-hover:text-emerald-400 transition-colors">{lastName || 'ADMIN'}</h2>
@@ -159,7 +159,7 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
         {/* User Status Summary */}
         <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-zinc-950/40 border border-zinc-900/60 light:bg-zinc-100 light:border-zinc-200">
           <img 
-            src={currentUser?.photoURL || '/media/profile/profile.png'} 
+            src={userData?.photoURL || currentUser?.photoURL || '/media/profile/profile.png'} 
             alt="Profile Avatar" 
             className="w-9 h-9 rounded-full border border-zinc-800/60 object-cover" 
             onError={(e) => { e.target.src = '/media/profile/profile.png'; }}

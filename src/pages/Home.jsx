@@ -769,6 +769,22 @@ export default function Home() {
     initData();
   }, [demoRole, paramUserId, pathSlug, isDemoParam, currentUser]);
 
+  // Auto-scroll to URL section hash when portfolio finishes loading
+  useEffect(() => {
+    if (!loading && !gatewayMode) {
+      const hash = window.location.hash;
+      if (hash) {
+        const sectionId = hash.replace('#', '');
+        const el = document.getElementById(sectionId);
+        if (el) {
+          setTimeout(() => {
+            el.scrollIntoView({ behavior: 'smooth' });
+          }, 150);
+        }
+      }
+    }
+  }, [loading, gatewayMode]);
+
   // Auto-dismiss Toast
   useEffect(() => {
     if (toast.show) {
@@ -868,7 +884,7 @@ export default function Home() {
         <header className="py-24 px-6 relative z-10 flex flex-col items-center justify-center text-center max-w-4xl mx-auto space-y-8">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 font-mono text-xs font-semibold glow-green-sm animate-fade-in">
             <FiCpu className="animate-spin text-emerald-400" style={{ animationDuration: '6s' }} />
-            <span>SYLIVIE MULTI-TENANT ARCHITECTURE</span>
+            <span>MULTI-TENANT ARCHITECTURE</span>
           </div>
 
           <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight text-white leading-tight">

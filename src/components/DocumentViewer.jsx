@@ -6,25 +6,51 @@ export default function DocumentViewer({ document, onClose }) {
   const [textContent, setTextContent] = useState('');
   const [loadingText, setLoadingText] = useState(false);
 
-  const fileExtension = document?.fileURL ? document.fileURL.split('.').pop().toLowerCase() : '';
+  const getFileExtension = (url) => {
+    if (!url) return '';
+    if (url.startsWith('data:')) {
+      const mime = url.substring(5, url.indexOf(';'));
+      if (mime.includes('pdf')) return 'pdf';
+      if (mime.includes('text/plain') || mime.includes('txt')) return 'txt';
+      if (mime.includes('png')) return 'png';
+      if (mime.includes('jpg') || mime.includes('jpeg')) return 'jpg';
+      if (mime.includes('svg')) return 'svg';
+      if (mime.includes('webp')) return 'webp';
+      if (mime.includes('gif')) return 'gif';
+    }
+    return url.split('?')[0].split('.').pop().toLowerCase();
+  };
+
+  const fileExtension = getFileExtension(document?.fileURL);
 
   useEffect(() => {
     if (fileExtension === 'txt' && document?.fileURL) {
       setLoadingText(true);
-      fetch(document.fileURL)
-        .then(res => {
-          if (!res.ok) throw new Error("Failed to load text");
-          return res.text();
-        })
-        .then(text => {
-          setTextContent(text);
-          setLoadingText(false);
-        })
-        .catch(err => {
-          console.error(err);
-          setTextContent('Error loading document content.');
-          setLoadingText(false);
-        });
+      if (document.fileURL.startsWith('data:')) {
+        try {
+          const base64Str = document.fileURL.split(',')[1];
+          const decoded = decodeURIComponent(escape(atob(base64Str)));
+          setTextContent(decoded);
+        } catch (e) {
+          setTextContent('Error decoding document text.');
+        }
+        setLoadingText(false);
+      } else {
+        fetch(document.fileURL)
+          .then(res => {
+            if (!res.ok) throw new Error("Failed to load text");
+            return res.text();
+          })
+          .then(text => {
+            setTextContent(text);
+            setLoadingText(false);
+          })
+          .catch(err => {
+            console.error(err);
+            setTextContent('Error loading document content.');
+            setLoadingText(false);
+          });
+      }
     }
   }, [document, fileExtension]);
 

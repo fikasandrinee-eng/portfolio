@@ -112,8 +112,14 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const logout = () => {
-    return signOut(auth);
+  const logout = async () => {
+    setCurrentUser(null);
+    setUserData(null);
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error("Sign out error:", error);
+    }
   };
 
   const forgotPassword = (email) => {
@@ -145,11 +151,16 @@ export function AuthProvider({ children }) {
     setLoading(false);
   };
 
-  const refreshUserData = async () => {
+  const refreshUserData = async (optimisticData = null) => {
+    if (optimisticData) {
+      setUserData(prev => ({ ...prev, ...optimisticData }));
+    }
     if (auth.currentUser) {
       const docData = await getUserDoc(auth.currentUser.uid);
-      setUserData(docData);
-      setCurrentUser({ ...auth.currentUser });
+      if (docData) {
+        setUserData(docData);
+      }
+      setCurrentUser(auth.currentUser);
     }
   };
 

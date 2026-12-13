@@ -9,6 +9,7 @@ import {
   deleteUserPortfolioData
 } from '../firebase/db';
 import { FiCpu, FiAlertCircle, FiTrash2, FiLoader } from 'react-icons/fi';
+import { deleteFileWithFallback } from '../utils/uploader';
 
 export default function LoadingPage() {
   const [searchParams] = useSearchParams();
@@ -73,17 +74,9 @@ export default function LoadingPage() {
             fileUrls.push(user.photoURL);
           }
 
-          // Delete files physically from disk via Vite configureServer API
+          // Delete files physically from disk via Vite configureServer API (or fallback safely)
           const fileDeletePromises = fileUrls.map(async (url) => {
-            try {
-              await fetch('/api/delete', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ fileURL: url })
-              });
-            } catch (e) {
-              console.error("Failed to delete local physical file:", url, e);
-            }
+            await deleteFileWithFallback(url);
           });
           await Promise.all(fileDeletePromises);
 
@@ -145,7 +138,7 @@ export default function LoadingPage() {
             <div className="w-20 h-20 rounded-2xl bg-zinc-900 border border-emerald-500/30 mx-auto flex items-center justify-center glow-green-sm relative p-3">
               <img 
                 src="/media/logo/logo.png" 
-                alt="Sylivie Logo" 
+                alt="Portfolio Logo" 
                 className="w-full h-full object-contain animate-pulse" 
               />
             </div>

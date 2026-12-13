@@ -10,7 +10,7 @@ export default function Footer() {
   const location = useLocation();
   const currentYear = new Date().getFullYear();
   const { userData, currentUser } = useAuth();
-  const [ownerName, setOwnerName] = useState('SYLIVIE');
+  const [ownerName, setOwnerName] = useState('PORTFOLIO');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -27,32 +27,69 @@ export default function Footer() {
         if (d?.fullName || d?.name) setOwnerName(d.fullName || d.name);
       });
     } else {
-      setOwnerName('SYLIVIE');
+      setOwnerName('PORTFOLIO');
     }
   }, [location.pathname, location.search]);
 
   const nameParts = ownerName.trim().split(/\s+/);
-  const isSylivie = ownerName === 'SYLIVIE';
-  const firstName = nameParts[0] || 'S';
-  const initial = isSylivie ? 'P' : (firstName[0]?.toUpperCase() || 'S');
+  const isDefaultBrand = ownerName === 'SYLIVIE' || ownerName === 'PORTFOLIO';
+  const firstName = nameParts[0] || 'P';
+  const initial = isDefaultBrand ? 'P' : (firstName[0]?.toUpperCase() || 'P');
   const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : nameParts[0];
-  const displayLastName = isSylivie ? 'PORTFOLIO' : lastName;
+  const displayLastName = isDefaultBrand ? 'PORTFOLIO' : lastName;
 
   const handleScrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNavClick = (sectionId) => {
-    if (window.location.pathname !== '/') {
-      navigate('/', { replace: true });
-      setTimeout(() => {
-        const el = document.getElementById(sectionId);
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
-    } else {
-      const el = document.getElementById(sectionId);
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    // 1. If element exists on current page, scroll directly to it
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+      return;
     }
+
+    // 2. If element does not exist on current page (e.g. Gateway landing page):
+    const previewsEl = document.getElementById('previews');
+    if (previewsEl && sectionId !== 'home') {
+      previewsEl.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+
+    if (sectionId === 'home') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    // 3. Otherwise, determine target route to navigate to
+    const params = new URLSearchParams(window.location.search);
+    const u = params.get('u');
+    const pathParts = window.location.pathname.split('/');
+    const pathSlug = pathParts[1] === 'portfolio' ? pathParts[2] : null;
+
+    let targetPath = '/';
+    if (u) {
+      targetPath = `/?u=${u}#${sectionId}`;
+    } else if (pathSlug) {
+      targetPath = `/portfolio/${pathSlug}#${sectionId}`;
+    } else {
+      const lastViewed = localStorage.getItem('lastViewedPortfolio');
+      if (lastViewed && lastViewed.startsWith('slug:')) {
+        targetPath = `/portfolio/${lastViewed.replace('slug:', '')}#${sectionId}`;
+      } else if (lastViewed && lastViewed.startsWith('uid:')) {
+        targetPath = `/?u=${lastViewed.replace('uid:', '')}#${sectionId}`;
+      } else {
+        targetPath = `/portfolio/alex-rivera#${sectionId}`;
+      }
+    }
+
+    navigate(targetPath);
+
+    setTimeout(() => {
+      const targetEl = document.getElementById(sectionId);
+      if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth' });
+    }, 150);
   };
 
   return (
@@ -64,7 +101,7 @@ export default function Footer() {
           <div className="flex items-center gap-2">
             <span className="font-mono text-emerald-400 font-bold text-lg">&lt;{initial}/&gt;</span>
             <span className="font-sans font-extrabold text-lg tracking-wider text-white light:text-zinc-900 uppercase">
-              {isSylivie ? 'PORTFOLIO' : `${displayLastName} Portfolio`}
+              {isDefaultBrand ? 'PORTFOLIO' : `${displayLastName} Portfolio`}
             </span>
           </div>
           <p className="text-zinc-500 text-sm max-w-sm">
@@ -100,7 +137,7 @@ export default function Footer() {
 
       <div className="max-w-6xl mx-auto border-t border-zinc-900/40 light:border-zinc-200/60 mt-8 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
         <p className="text-zinc-600 dark:text-zinc-500 text-xs font-mono">
-          &copy; {currentYear} {ownerName}. All rights reserved. Synced dynamically via calendar date.
+          &copy; {currentYear} {isDefaultBrand ? 'PORTFOLIO' : ownerName}. All rights reserved. Synced dynamically via calendar date.
         </p>
         
         {/* Back To Top Button */}

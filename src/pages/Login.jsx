@@ -7,7 +7,7 @@ import { FcGoogle } from 'react-icons/fc';
 import { getUserDoc, getUserBySlug } from '../firebase/db';
 
 export default function Login() {
-  const { loginWithEmail, registerWithEmail, loginWithGoogle, forgotPassword, currentUser, userData, loading: authLoading } = useAuth();
+  const { loginWithEmail, registerWithEmail, loginWithGoogle, forgotPassword, logout, currentUser, userData, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -43,17 +43,12 @@ export default function Login() {
 
   // Track whether we've already cleared the previous session on mount
   const hasClearedInitialSessionRef = useRef(false);
-  // Track if we are currently signing out to block premature redirect
-  const [isSigningOut, setIsSigningOut] = useState(false);
 
-  // Ensure any previous session is cleared on login/register page load so Google popup prompts account picker
+  // Ensure any lingering session is cleared on login page load
   useEffect(() => {
-    if (auth.currentUser && !hasClearedInitialSessionRef.current) {
+    if ((auth.currentUser || currentUser) && !hasClearedInitialSessionRef.current) {
       hasClearedInitialSessionRef.current = true;
-      setIsSigningOut(true);
-      auth.signOut()
-        .catch(err => console.error("Sign out error on login mount:", err))
-        .finally(() => setIsSigningOut(false));
+      logout().catch(err => console.error("Sign out error on login mount:", err));
     }
   }, []);
 
@@ -89,16 +84,6 @@ export default function Login() {
     ? `/?u=${returnU}`
     : '/';
 
-  // ── Redirect when AuthContext has fully resolved userData ──────────────────
-  // Guard: do NOT redirect while we are still in the process of signing out the previous session
-  useEffect(() => {
-    if (authLoading) return;
-    if (isSigningOut) return;  // Wait until previous session is fully cleared
-    if (currentUser && userData?.role) {
-      navigate('/dashboard', { replace: true });
-    }
-  }, [currentUser, userData, authLoading, isSigningOut, navigate]);
-
   // ── Email / Password submit ─────────────────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -119,6 +104,9 @@ export default function Login() {
         await loginWithEmail(email, password);
         setLoadingStatusText('AUTHENTICATED. OPENING DASHBOARD...');
       }
+      setTimeout(() => {
+        navigate('/dashboard', { replace: true });
+      }, 500);
     } catch (err) {
       console.error(err);
       let msg = 'Authentication failed. Please verify your details.';
@@ -160,6 +148,9 @@ export default function Login() {
       
       if (existingDoc?.role) {
         setLoadingStatusText('REGISTRATION COMPLETE. OPENING DASHBOARD...');
+        setTimeout(() => {
+          navigate('/dashboard', { replace: true });
+        }, 500);
         return;
       }
 
@@ -184,6 +175,9 @@ export default function Login() {
     try {
       await loginWithGoogle(role);
       setLoadingStatusText('REGISTRATION SUCCESSFUL. REDIRECTING...');
+      setTimeout(() => {
+        navigate('/dashboard', { replace: true });
+      }, 500);
     } catch (err) {
       console.error(err);
       setAuthError('Failed to complete registration. Please try again.');
@@ -246,7 +240,7 @@ export default function Login() {
                 onClick={() => navigate(backUrl)}
                 className="w-14 h-14 rounded-2xl bg-zinc-900 border border-zinc-800 mx-auto flex items-center justify-center p-2 glow-green-sm mb-4 cursor-pointer hover:border-emerald-500/50 transition-all light:bg-white light:border-zinc-200"
               >
-                <img src="/media/logo/logo.png" alt="Sylivie Logo" className="w-full h-full object-contain" />
+                <img src="/media/logo/logo.png" alt="Portfolio Logo" className="w-full h-full object-contain" />
               </div>
               <h2 className="text-xl font-bold tracking-wider text-zinc-100 light:text-zinc-900 uppercase">
                 {step === 'selection' || step === 'google-role'

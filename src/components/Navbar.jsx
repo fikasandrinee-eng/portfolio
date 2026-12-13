@@ -28,7 +28,7 @@ export default function Navbar() {
     return `${hrs}:${mins}:${secs}`;
   };
 
-  const [ownerName, setOwnerName] = useState('SYLIVIE');
+  const [ownerName, setOwnerName] = useState('PORTFOLIO');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -68,32 +68,64 @@ export default function Navbar() {
       const demoName = careerMode === 'software_engineering' ? 'Alex Rivera' : careerMode === 'accounting_management' ? 'Sarah Jenkins' : 'Chef Pierre';
       setOwnerName(demoName);
     } else {
-      setOwnerName('SYLIVIE');
+      setOwnerName('PORTFOLIO');
     }
   }, [location.pathname, location.search, careerMode]);
 
-  const isDefaultBrand = ownerName === 'SYLIVIE';
+  const isDefaultBrand = ownerName === 'SYLIVIE' || ownerName === 'PORTFOLIO';
   const nameParts = ownerName.trim().split(/\s+/);
   const firstName = nameParts[0] || 'S';
   const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : nameParts[0];
   const displayLastName = isDefaultBrand ? 'PORTFOLIO' : lastName;
 
   const handleNavClick = (sectionId) => {
+    // 1. If the element exists on current page, scroll directly to it
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+
+    // 2. If element does not exist on current page (e.g. Gateway landing page):
+    const previewsEl = document.getElementById('previews');
+    if (previewsEl && sectionId !== 'home') {
+      previewsEl.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+
+    if (sectionId === 'home') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    // 3. Otherwise, determine target route to navigate to
     const params = new URLSearchParams(window.location.search);
     const u = params.get('u');
-    const targetPath = u ? `/?u=${u}` : '/';
+    const pathParts = window.location.pathname.split('/');
+    const pathSlug = pathParts[1] === 'portfolio' ? pathParts[2] : null;
 
-    if (window.location.pathname !== '/') {
-      navigate(targetPath, { replace: true });
-      // Wait for navigation and then scroll
-      setTimeout(() => {
-        const el = document.getElementById(sectionId);
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
+    let targetPath = '/';
+    if (u) {
+      targetPath = `/?u=${u}#${sectionId}`;
+    } else if (pathSlug) {
+      targetPath = `/portfolio/${pathSlug}#${sectionId}`;
     } else {
-      const el = document.getElementById(sectionId);
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
+      const lastViewed = localStorage.getItem('lastViewedPortfolio');
+      if (lastViewed && lastViewed.startsWith('slug:')) {
+        targetPath = `/portfolio/${lastViewed.replace('slug:', '')}#${sectionId}`;
+      } else if (lastViewed && lastViewed.startsWith('uid:')) {
+        targetPath = `/?u=${lastViewed.replace('uid:', '')}#${sectionId}`;
+      } else {
+        targetPath = `/portfolio/alex-rivera#${sectionId}`;
+      }
     }
+
+    navigate(targetPath);
+
+    setTimeout(() => {
+      const targetEl = document.getElementById(sectionId);
+      if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth' });
+    }, 150);
   };
 
   const hasPortfolioContext = !!new URLSearchParams(window.location.search).get('u') || window.location.pathname.includes('/portfolio/');
@@ -124,7 +156,7 @@ export default function Navbar() {
         className={`flex items-center gap-2 select-none ${hasPortfolioContext ? 'cursor-pointer group' : 'cursor-default'}`}
       >
         <div className="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-700/50 flex items-center justify-center p-1.5 glow-green-sm group-hover:scale-105 group-hover:border-emerald-500/50 transition-all duration-300">
-          <img src="/media/logo/logo.png" alt="Sylivie Logo" className="w-full h-full object-contain" />
+          <img src="/media/logo/logo.png" alt="Portfolio Logo" className="w-full h-full object-contain" />
         </div>
         <span className="font-sans font-extrabold text-xl tracking-wider bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-transparent group-hover:from-emerald-400 group-hover:to-emerald-300 transition-all duration-300 light:from-zinc-900 light:to-zinc-600 uppercase">
           {displayLastName}
